@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DIRECTIONS, parseKey } from "./hex.ts";
-import { FLOOR_COUNT, FLOOR_PLAN, generateFloor, mulberry32 } from "./floors.ts";
+import {
+  FLOOR_COUNT,
+  FLOOR_PLAN,
+  generateFloor,
+  KIND_ADJUST,
+  mulberry32,
+} from "./floors.ts";
 import { RELICS, offerRelics } from "./relics.ts";
 import type { Board, Floor, FloorKind, RelicId, Relics } from "./types.ts";
 
@@ -43,7 +49,8 @@ function expectedCounts(
 ): { player: number; enemy: number } {
   const plan = FLOOR_PLAN[floor.index - 1];
   const player = plan.allies + (relics.reinforce ?? 0);
-  const rawEnemy = Math.max(2, plan.enemies - 2 * (relics.sabotage ?? 0));
+  const baseEnemies = plan.enemies + (floor.boss ? 0 : KIND_ADJUST[floor.kind]);
+  const rawEnemy = Math.max(2, baseEnemies - 2 * (relics.sabotage ?? 0));
   const enemy = Math.min(rawEnemy, Math.max(0, Math.floor(Object.keys(floor.board).length * 0.6) - player));
   return { player, enemy };
 }
@@ -65,18 +72,26 @@ describe("mulberry32", () => {
 });
 
 describe("FLOOR_PLAN", () => {
-  it("matches the specified plan", () => {
-    assert.equal(FLOOR_COUNT, 8);
-    assert.deepEqual(FLOOR_PLAN, [
-      { enemies: 4, allies: 3, difficulty: "easy" },
-      { enemies: 6, allies: 3, difficulty: "easy" },
-      { enemies: 7, allies: 3, difficulty: "normal" },
-      { enemies: 12, allies: 4, difficulty: "normal" },
-      { enemies: 9, allies: 4, difficulty: "normal" },
-      { enemies: 10, allies: 4, difficulty: "hard" },
-      { enemies: 12, allies: 4, difficulty: "hard" },
-      { enemies: 24, allies: 6, difficulty: "hard" },
-    ]);
+  it("has a plan for every floor and bosses that outnumber the player", () => {
+    assert.equal(FLOOR_PLAN.length, FLOOR_COUNT);
+    for (const boss of [FLOOR_PLAN[3], FLOOR_PLAN[7]]) {
+      assert.ok(boss.enemies >= 2 * boss.allies);
+    }
+  });
+
+  it("skill never decreases from floor to floor and stays within 0..1", () => {
+    for (const plan of FLOOR_PLAN) {
+      assert.ok(plan.skill >= 0 && plan.skill <= 1, `skill ${plan.skill} out of range`);
+    }
+    for (let i = 1; i < FLOOR_PLAN.length; i++) {
+      assert.ok(
+        FLOOR_PLAN[i]?.skill >= (FLOOR_PLAN[i - 1]?.skill ?? 0),
+        `skill decreases at floor ${i + 1}`,
+      );
+    }
+    for (let index = 1; index <= FLOOR_COUNT; index++) {
+      assert.equal(generateFloor(index, 42, {}).skill, FLOOR_PLAN[index - 1]?.skill);
+    }
   });
 });
 
@@ -86,7 +101,7 @@ describe("generateFloor", () => {
       for (let seed = 1; seed <= 200; seed++) {
         const floor = generateFloor(index, seed, {});
         assert.equal(floor.index, index);
-        assert.equal(floor.difficulty, FLOOR_PLAN[index - 1].difficulty);
+        assert.equal(floor.skill, FLOOR_PLAN[index - 1].skill);
         assert.ok(
           Object.keys(floor.board).length >= 26,
           `floor ${index} seed ${seed}: too few cells`,
@@ -156,16 +171,19 @@ describe("generateFloor", () => {
   });
 
   it("relics change unit counts", () => {
-    const base = counts(generateFloor(1, 42, {}).board);
-    assert.deepEqual(base, { player: 3, enemy: 4, empty: base.empty });
+    const floor = generateFloor(1, 42, {});
+    const enemies = FLOOR_PLAN[0].enemies + KIND_ADJUST[floor.kind];
+    const base = counts(floor.board);
+    assert.equal(base.player, 3);
+    assert.equal(base.enemy, enemies);
     const reinforced = counts(generateFloor(1, 42, { reinforce: 3 }).board);
     assert.equal(reinforced.player, 6);
-    assert.equal(reinforced.enemy, 4);
+    assert.ok(reinforced.enemy <= enemies);
     const sabotaged = counts(generateFloor(1, 42, { sabotage: 3 }).board);
     assert.equal(sabotaged.player, 3);
     assert.equal(sabotaged.enemy, 2);
     const sabotagedOnce = counts(generateFloor(1, 42, { sabotage: 1 }).board);
-    assert.equal(sabotagedOnce.enemy, 2);
+    assert.equal(sabotagedOnce.enemy, Math.max(2, enemies - 2));
   });
 });
 

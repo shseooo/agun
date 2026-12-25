@@ -66,3 +66,28 @@ export function chooseMove(
   // normal (and easy's non-random branch): maximum gain, ties at random.
   return pickBest(moves, (move) => gainOf(board, move), rng);
 }
+
+/**
+ * Continuous skill knob: 0 = easy, 0.5 = normal, 1 = hard, clamped to
+ * 0..1. Per turn, below 0.5 play "normal" with probability 2*skill and
+ * "easy" otherwise; from 0.5 play "hard" with probability 2*skill-1
+ * and "normal" otherwise. At exactly 0, 0.5 and 1 the tier is chosen
+ * directly with no extra rng draw, so a seeded rng behaves exactly
+ * like chooseMove with that tier.
+ */
+export function chooseMoveWithSkill(
+  board: Board,
+  owner: Owner,
+  skill: number,
+  reach: Reach = STANDARD_REACH,
+  rng: () => number = Math.random,
+): Move | null {
+  const clamped = Math.min(1, Math.max(0, skill));
+  if (clamped === 0) return chooseMove(board, owner, "easy", reach, rng);
+  if (clamped === 0.5) return chooseMove(board, owner, "normal", reach, rng);
+  if (clamped === 1) return chooseMove(board, owner, "hard", reach, rng);
+  if (clamped < 0.5) {
+    return chooseMove(board, owner, rng() < 2 * clamped ? "normal" : "easy", reach, rng);
+  }
+  return chooseMove(board, owner, rng() < 2 * clamped - 1 ? "hard" : "normal", reach, rng);
+}

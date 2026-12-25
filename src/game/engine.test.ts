@@ -9,7 +9,7 @@ import {
   resolveEnd,
   STANDARD_REACH,
 } from "./engine.ts";
-import { chooseMove } from "./ai.ts";
+import { chooseMove, chooseMoveWithSkill } from "./ai.ts";
 import type { Board, Move, Owner, Reach } from "./types.ts";
 
 function boardOf(entries: Array<[string, Owner | null]>): Board {
@@ -20,6 +20,29 @@ function boardOf(entries: Array<[string, Owner | null]>): Board {
 
 function hasMove(moves: Move[], from: string, to: string, kind: Move["kind"]): boolean {
   return moves.some((m) => m.from === from && m.to === to && m.kind === kind);
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** First call returns `first` (the skill tier draw); later calls delegate. */
+function firstThen(first: number, then: () => number): () => number {
+  let used = false;
+  return () => {
+    if (!used) {
+      used = true;
+      return first;
+    }
+    return then();
+  };
 }
 
 describe("applyMove", () => {
@@ -319,5 +342,89 @@ describe("chooseMove", () => {
     assert.ok(move);
     assert.equal(move.to, "1,0");
     assert.equal(countUnits(applyMove(board, move).board).enemy, 0);
+  });
+});
+
+describe("chooseMoveWithSkill", () => {
+  const board = boardOf([
+    ["0,0", "player"],
+    ["1,0", null],
+    ["0,1", null],
+    ["0,-1", null],
+    ["2,-1", null],
+    ["2,0", "enemy"],
+    ["1,1", "enemy"],
+  ]);
+
+  test("endpoints equal the tiers with a seeded rng (no extra draw)", () => {
+    const tiers: Array<[number, "easy" | "normal" | "hard"]> = [
+      [0, "easy"],
+      [0.5, "normal"],
+      [1, "hard"],
+    ];
+    for (const [skill, tier] of tiers) {
+      for (const seed of [1, 7, 42, 123]) {
+        assert.deepEqual(
+          chooseMoveWithSkill(board, "player", skill, STANDARD_REACH, mulberry32(seed)),
+          chooseMove(board, "player", tier, STANDARD_REACH, mulberry32(seed)),
+          `skill ${skill} should behave exactly like ${tier}`,
+        );
+      }
+    }
+  });
+
+  test("skill is clamped to 0..1", () => {
+    assert.deepEqual(
+      chooseMoveWithSkill(board, "player", -1, STANDARD_REACH, mulberry32(9)),
+      chooseMoveWithSkill(board, "player", 0, STANDARD_REACH, mulberry32(9)),
+    );
+    assert.deepEqual(
+      chooseMoveWithSkill(board, "player", 2, STANDARD_REACH, mulberry32(9)),
+      chooseMoveWithSkill(board, "player", 1, STANDARD_REACH, mulberry32(9)),
+    );
+  });
+
+  test("blends tiers by the first rng draw", () => {
+    // skill 0.25: normal with probability 0.5, else easy
+    assert.deepEqual(
+      chooseMoveWithSkill(board, "player", 0.25, STANDARD_REACH, firstThen(0.4, mulberry32(5))),
+      chooseMove(board, "player", "normal", STANDARD_REACH, mulberry32(5)),
+    );
+    assert.deepEqual(
+      chooseMoveWithSkill(board, "player", 0.25, STANDARD_REACH, firstThen(0.6, mulberry32(5))),
+      chooseMove(board, "player", "easy", STANDARD_REACH, mulberry32(5)),
+    );
+    // skill 0.75: hard with probability 0.5, else normal
+    assert.deepEqual(
+      chooseMoveWithSkill(board, "player", 0.75, STANDARD_REACH, firstThen(0.4, mulberry32(5))),
+      chooseMove(board, "player", "hard", STANDARD_REACH, mulberry32(5)),
+    );
+    assert.deepEqual(
+      chooseMoveWithSkill(board, "player", 0.75, STANDARD_REACH, firstThen(0.6, mulberry32(5))),
+      chooseMove(board, "player", "normal", STANDARD_REACH, mulberry32(5)),
+    );
+  });
+
+  test("returns null without moves", () => {
+    const board = boardOf([
+      ["0,0", "enemy"],
+      ["1,0", null],
+    ]);
+    for (const skill of [0, 0.25, 0.5, 0.75, 1]) {
+      assert.equal(chooseMoveWithSkill(board, "player", skill), null);
+    }
+  });
+
+  test("returns only legal moves for every skill", () => {
+    const legal = new Set(
+      legalMoves(board, "player").map((m) => `${m.from}->${m.to}:${m.kind}`),
+    );
+    for (const skill of [0, 0.25, 0.5, 0.75, 1]) {
+      for (const seed of [1, 11, 21, 31]) {
+        const move = chooseMoveWithSkill(board, "player", skill, STANDARD_REACH, mulberry32(seed));
+        assert.ok(move);
+        assert.ok(legal.has(`${move.from}->${move.to}:${move.kind}`));
+      }
+    }
   });
 });

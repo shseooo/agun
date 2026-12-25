@@ -39,6 +39,7 @@ export interface Floor {
   kind: FloorKind;
   name: string;
   boss: boolean;
-  difficulty: Difficulty;
+  /** Enemy skill, 0 = easy, 0.5 = normal, 1 = hard. */
+  skill: number;
   board: Board;
 }

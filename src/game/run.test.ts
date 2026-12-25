@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chooseMove } from "./ai.ts";
+import { chooseMoveWithSkill } from "./ai.ts";
 import { countUnits, legalMoves } from "./engine.ts";
 import { FLOOR_COUNT, generateFloor, mulberry32 } from "./floors.ts";
 import { RELICS, offerRelics } from "./relics.ts";
@@ -25,7 +25,7 @@ function runWith(
     kind: "siege",
     name: "test",
     boss: false,
-    difficulty: "easy",
+    skill: 0.5,
     board,
   };
   const battle: Battle = {
@@ -523,10 +523,10 @@ describe("complete runs", () => {
         return state;
       }
       if (battle.phase === "idle") {
-        const move = chooseMove(
+        const move = chooseMoveWithSkill(
           battle.board,
           battle.turn,
-          battle.turn === "player" ? "hard" : battle.floor.difficulty,
+          battle.turn === "player" ? 1 : battle.floor.skill,
           reachOf(state.relics),
           rng,
         );

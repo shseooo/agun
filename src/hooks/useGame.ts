@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
-import { chooseMove } from "@/game/ai";
+import { chooseMoveWithSkill } from "@/game/ai";
 import { countUnits, legalMovesFrom } from "@/game/engine";
 import { phaseDelay, reachOf, runReducer } from "@/game/run";
 import type { GameApi } from "@/game/run-types";
@@ -54,10 +54,10 @@ export function useGame(): GameApi {
     const relics = run?.relics ?? {};
     const id = setTimeout(() => {
       if (battle.phase === "idle" && battle.turn === "enemy") {
-        const move = chooseMove(
+        const move = chooseMoveWithSkill(
           battle.board,
           "enemy",
-          battle.floor.difficulty,
+          battle.floor.skill,
           reachOf(relics),
         );
         if (move !== null) dispatch({ type: "move", move });

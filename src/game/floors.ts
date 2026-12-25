@@ -1,5 +1,5 @@
 import { DIRECTIONS, distance, parseKey, toKey } from "./hex.ts";
-import type { Board, CellKey, Difficulty, Floor, FloorKind, Relics } from "./types.ts";
+import type { Board, CellKey, Floor, FloorKind, Relics } from "./types.ts";
 
 /** Standard mulberry32 seeded generator. */
 export function mulberry32(seed: number): () => number {
@@ -15,19 +15,26 @@ export function mulberry32(seed: number): () => number {
 
 export const FLOOR_COUNT = 8;
 
-export const FLOOR_PLAN: readonly { enemies: number; allies: number; difficulty: Difficulty }[] = [
-  { enemies: 4, allies: 3, difficulty: "easy" },
-  { enemies: 6, allies: 3, difficulty: "easy" },
-  { enemies: 7, allies: 3, difficulty: "normal" },
-  { enemies: 12, allies: 4, difficulty: "normal" },
-  { enemies: 9, allies: 4, difficulty: "normal" },
-  { enemies: 10, allies: 4, difficulty: "hard" },
-  { enemies: 12, allies: 4, difficulty: "hard" },
-  { enemies: 24, allies: 6, difficulty: "hard" },
+export const FLOOR_PLAN: readonly { enemies: number; allies: number; skill: number }[] = [
+  { enemies: 4, allies: 3, skill: 0.1 },
+  { enemies: 5, allies: 3, skill: 0.25 },
+  { enemies: 6, allies: 3, skill: 0.4 },
+  { enemies: 14, allies: 4, skill: 0.6 },
+  { enemies: 7, allies: 3, skill: 0.6 },
+  { enemies: 8, allies: 4, skill: 0.8 },
+  { enemies: 9, allies: 4, skill: 0.9 },
+  { enemies: 24, allies: 4, skill: 1 },
 ];
 
 const MIN_CELLS = 26;
 const MAX_OCCUPANCY = 0.6;
+/** Enemy-count adjustment per kind, added on non-boss floors before sabotage. */
+export const KIND_ADJUST: Readonly<Record<FloorKind, number>> = {
+  siege: 1,
+  wedge: -1,
+  standoff: -1,
+  melee: 1,
+};
 
 const FLOOR_NAMES: Record<FloorKind, string> = {
   siege: "포위망",
@@ -176,33 +183,15 @@ function applyHoles(cells: readonly CellKey[], rng: () => number): CellKey[] {
   return best.length >= MIN_CELLS ? best : [...cells];
 }
 
-export function generateFloor(index: number, seed: number, relics: Relics): Floor {
-  if (!Number.isInteger(index) || index < 1 || index > FLOOR_COUNT) {
-    throw new RangeError(`Floor index out of range: ${index}`);
-  }
-  const plan = FLOOR_PLAN[index - 1];
-  const rng = mulberry32(seed + index * 7919);
-  const boss = index === 4 || index === 8;
-
-  let kind: FloorKind;
-  let cells: CellKey[];
-  if (boss) {
-    kind = "siege";
-    cells = hexagon4Cut();
-  } else {
-    const kinds: readonly FloorKind[] = ["siege", "wedge", "standoff", "melee"];
-    kind = kinds[Math.floor(rng() * kinds.length)];
-    cells = applyHoles(shapeFor(kind, rng), rng);
-  }
-
-  const allyCount = plan.allies + (relics.reinforce ?? 0);
-  const rawEnemyCount = Math.max(2, plan.enemies - 2 * (relics.sabotage ?? 0));
-  const maxEnemies = Math.max(0, Math.floor(cells.length * MAX_OCCUPANCY) - allyCount);
-  const enemyCount = Math.min(rawEnemyCount, maxEnemies);
-
+function placeUnits(
+  cells: readonly CellKey[],
+  rng: () => number,
+  kind: FloorKind,
+  allyCount: number,
+  enemyCount: number,
+): Board {
   let allyKeys: CellKey[] = [];
   let enemyKeys: CellKey[] = [];
-
   if (kind === "melee") {
     const anchor = cells[Math.floor(rng() * cells.length)];
     allyKeys = orderedBy(cells, rng, (key) => distance(key, anchor)).slice(0, allyCount);
@@ -239,18 +228,34 @@ export function generateFloor(index: number, seed: number, relics: Relics): Floo
     const remaining = cells.filter((key) => !allySet.has(key));
     enemyKeys = orderedBy(remaining, rng, (key) => parseKey(key)[1]).slice(0, enemyCount);
   }
-
   const board: Record<CellKey, "player" | "enemy" | null> = {};
   for (const key of cells) board[key] = null;
   for (const key of allyKeys) board[key] = "player";
   for (const key of enemyKeys) board[key] = "enemy";
+  return board as Board;
+}
 
+export function generateFloor(index: number, seed: number, relics: Relics): Floor {
+  if (!Number.isInteger(index) || index < 1 || index > FLOOR_COUNT) {
+    throw new RangeError(`Floor index out of range: ${index}`);
+  }
+  const plan = FLOOR_PLAN[index - 1];
+  const rng = mulberry32(seed + index * 7919);
+  const boss = index === 4 || index === 8;
+  const kind: FloorKind = boss
+    ? "siege"
+    : (["siege", "wedge", "standoff", "melee"] as const)[Math.floor(rng() * 4)];
+  const cells = boss ? hexagon4Cut() : applyHoles(shapeFor(kind, rng), rng);
+  const allyCount = plan.allies + (relics.reinforce ?? 0);
+  const baseEnemies = plan.enemies + (boss ? 0 : KIND_ADJUST[kind]);
+  const rawEnemyCount = Math.max(2, baseEnemies - 2 * (relics.sabotage ?? 0));
+  const maxEnemies = Math.max(0, Math.floor(cells.length * MAX_OCCUPANCY) - allyCount);
   return {
     index,
     kind,
     name: boss ? "포위전" : FLOOR_NAMES[kind],
     boss,
-    difficulty: plan.difficulty,
-    board: board as Board,
+    skill: plan.skill,
+    board: placeUnits(cells, rng, kind, allyCount, Math.min(rawEnemyCount, maxEnemies)),
   };
 }
