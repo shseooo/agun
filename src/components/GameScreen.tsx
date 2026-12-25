@@ -7,6 +7,7 @@ import { RELICS } from "@/game/relics";
 import type { RelicId } from "@/game/types";
 import { Board } from "./Board";
 import { PwaSetup } from "./PwaSetup";
+import { RelicIcon } from "./RelicIcon";
 import { Raider, Soldier } from "./Sprites";
 import styles from "./GameScreen.module.css";
 
@@ -136,6 +137,7 @@ export function GameScreen() {
                       className={styles.offerButton}
                       onClick={() => game.choose(id)}
                     >
+                      <RelicIcon id={id} size={48} />
                       <strong>{RELICS[id].name}</strong>
                       <span>{RELICS[id].description}</span>
                     </button>
@@ -179,13 +181,16 @@ export function GameScreen() {
                 type="button"
                 data-relic-chip
                 className={styles.chip}
+                aria-label={`${RELICS[id].name}${(n ?? 0) > 1 ? ` ${n}개` : ""}`}
                 aria-expanded={openRelic === id}
                 onClick={() => setOpenRelic((prev) => (prev === id ? null : id))}
               >
-                {RELICS[id].name}
-                {(n ?? 0) > 1 && ` ×${n}`}
+                <RelicIcon id={id} size={44} />
+                {(n ?? 0) > 1 && <span className={styles.chipCount}>{n}</span>}
                 {openRelic === id && (
-                  <span className={styles.chipBubble}>{RELICS[id].description}</span>
+                  <span className={styles.chipBubble} role="status">
+                    <strong>{RELICS[id].name}</strong> {RELICS[id].description}
+                  </span>
                 )}
               </button>
             ))
