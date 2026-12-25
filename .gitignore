@@ -1,0 +1,13 @@
+node_modules
+.next
+.orca
+next-env.d.ts
+*.tsbuildinfo
+delegations/*.log
+
+.vercel
+.env*
+.DS_Store
+# Reference recording (personal feed, third-party ad): keep it local
+example.MP4
+delegations/

@@ -1,0 +1,26 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body {
+  font-family: system-ui, "Apple SD Gothic Neo", sans-serif;
+  color: #1c1512;
+  background-color: #7f7f2a;
+  background-image: conic-gradient(#6f6f22 25%, transparent 0 50%, #6f6f22 0 75%, transparent 0);
+  background-size: 48px 48px;
+}
+
+button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}

@@ -1,0 +1,452 @@
+.root {
+  height: 100vh;
+  height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: #1c1512;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Portrait order: header, board, footer (the .side wrapper is display:contents). */
+.header {
+  order: 1;
+}
+
+.boardWrap {
+  order: 2;
+}
+
+.footer {
+  order: 3;
+}
+
+.side {
+  display: contents;
+}
+
+.titleRoot {
+  align-items: center;
+  justify-content: safe center;
+  overflow-y: auto;
+  gap: 14px;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  text-align: center;
+}
+
+.appName {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+  color: #ffffff;
+}
+
+.titleLettering {
+  margin: 0;
+  font-size: clamp(32px, 10vw, 64px);
+  font-weight: 900;
+  line-height: 1.15;
+  color: #ffffff;
+  -webkit-text-stroke: 10px #1d2f7a;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 #1d2f7a;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.showcase {
+  width: min(280px, 80vw);
+  height: auto;
+  display: block;
+}
+
+.rules {
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  background: rgba(247, 236, 214, 0.92);
+  border: 2px solid #1c1512;
+  border-radius: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.best {
+  margin: 0;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.primaryButton {
+  min-height: 48px;
+  padding: 0 28px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #1c1512;
+  background: #ffd23c;
+  border: 2.5px solid #1c1512;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 #1c1512;
+  cursor: pointer;
+}
+
+.primaryButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #1c1512;
+}
+
+.header {
+  padding: 10px 12px 6px;
+  background: #f7ecd4;
+}
+
+.floorTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.floorName {
+  font-weight: 700;
+}
+
+.bossBadge {
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  background: #b3261e;
+  border: 2px solid #1c1512;
+  border-radius: 999px;
+}
+
+.pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #1c1512;
+}
+
+.pipCleared {
+  background: #5b7d3a;
+}
+
+.pipCurrent {
+  background: #ffd23c;
+}
+
+.pipUpcoming {
+  background: rgba(28, 21, 18, 0.18);
+}
+
+.pipBoss {
+  width: 20px;
+  height: 20px;
+}
+
+.scoreBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.bar {
+  flex: 1;
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border: 2px solid #1c1512;
+  border-radius: 999px;
+}
+
+.bar span {
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+.segPlayer {
+  background: #4a4d5a;
+}
+
+.segEmpty {
+  background: #e2a556;
+}
+
+.segEnemy {
+  background: #b8601d;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  line-height: 1.5;
+  font-weight: 700;
+  text-align: center;
+}
+
+.boardWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.footer {
+  position: relative;
+  z-index: 1;
+  background: #f7ecd4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+
+.relics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1c1512;
+  background: #e8d9b0;
+  border: 2px solid #8a6d3a;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chipBubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 12px;
+  z-index: 5;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  color: #ffe2ac;
+  background: #1c1512;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.noRelics {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(28, 21, 18, 0.65);
+}
+
+.smallButton {
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 700;
+  color: #1c1512;
+  background: #ffffff;
+  border: 2px solid #1c1512;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 12px;
+  overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  -webkit-overflow-scrolling: touch;
+  text-align: center;
+  background: rgba(20, 16, 10, 0.72);
+  animation: fadeIn 300ms ease both;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.overlayTitle {
+  margin: 0;
+  font-size: clamp(40px, 14vw, 72px);
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffe2ac;
+  -webkit-text-stroke: 10px #4a1712;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 #4a1712;
+  animation: growIn 450ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes growIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.overlayText {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.offers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, 100%);
+}
+
+.offerButton {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+  color: #1c1512;
+  background: #ffe2ac;
+  border: 2.5px solid #1c1512;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.offerButton strong {
+  font-size: 18px;
+}
+
+.offerButton span {
+  font-size: 13px;
+}
+
+@media (hover: hover) {
+  .primaryButton:hover {
+    filter: brightness(1.08);
+  }
+
+  .offerButton:hover {
+    filter: brightness(1.06);
+  }
+
+  .smallButton:hover {
+    background: #f3e9d2;
+  }
+}
+
+/* Landscape phones: board fills the left at full height, HUD/relics/포기 on the right. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .battleRoot {
+    display: grid;
+    grid-template-areas:
+      "board header"
+      "board footer";
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    grid-template-rows: 1fr auto;
+    max-width: none;
+  }
+
+  .battleRoot .boardWrap {
+    grid-area: board;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .battleRoot .header {
+    grid-area: header;
+  }
+
+  .battleRoot .footer {
+    grid-area: footer;
+  }
+
+  .battleRoot .header {
+    padding: 8px 10px 4px;
+  }
+
+  .battleRoot .footer {
+    padding: 6px 10px;
+  }
+
+  .overlay {
+    gap: 8px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .overlayTitle {
+    font-size: clamp(28px, 9vh, 40px);
+  }
+
+  .overlayText {
+    font-size: 15px;
+  }
+
+  .offers {
+    gap: 6px;
+  }
+
+  .offerButton {
+    padding: 6px 12px;
+  }
+
+  .offerButton strong {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlayTitle {
+    animation: none;
+  }
+
+  .bar span {
+    transition: none;
+  }
+}
